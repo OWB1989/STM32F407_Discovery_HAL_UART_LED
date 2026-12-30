@@ -51,7 +51,7 @@ SPI_HandleTypeDef hspi1;
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
-
+volatile uint8_t FLAG = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -63,21 +63,17 @@ static void MX_SPI1_Init(void);
 static void MX_USART2_UART_Init(void);
 void MX_USB_HOST_Process(void);
 
-
-
 /* USER CODE BEGIN PFP */
 static void LEDs_OFF(void);
+
+
+
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-static void LEDs_OFF(void){
-	  HAL_GPIO_WritePin(LD3_GPIO_Port,LD3_Pin,GPIO_PIN_RESET);
-	  HAL_GPIO_WritePin(LD4_GPIO_Port,LD4_Pin,GPIO_PIN_RESET);
-	  HAL_GPIO_WritePin(LD5_GPIO_Port,LD5_Pin,GPIO_PIN_RESET);
-	  HAL_GPIO_WritePin(LD6_GPIO_Port,LD6_Pin,GPIO_PIN_RESET);
-}
+
 /* USER CODE END 0 */
 
 /**
@@ -115,10 +111,11 @@ int main(void)
   MX_USART2_UART_Init();
   MX_USB_HOST_Init();
   /* USER CODE BEGIN 2 */
-    uint8_t a = 0;
-    uint8_t boton;
-    uint8_t contador = 0;
-    HAL_GPIO_WritePin(LD4_GPIO_Port,LD4_Pin,GPIO_PIN_SET);
+  uint8_t a = 0;
+  uint8_t boton;
+  uint8_t contador = 0;
+
+  HAL_GPIO_WritePin(LD4_GPIO_Port,LD4_Pin,GPIO_PIN_SET);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -129,61 +126,61 @@ int main(void)
     MX_USB_HOST_Process();
 
     /* USER CODE BEGIN 3 */
-    boton = HAL_GPIO_ReadPin(B1_GPIO_Port,B1_Pin);
 
-	  if( boton == GPIO_PIN_SET && a == 0){
-		  contador = contador + 1;
-		  HAL_Delay(200);	// Debounce
+    	if (FLAG == 1){
+    	contador = contador +1;
+    	HAL_Delay(200);
+    	 FLAG = 0;
 
-		  if(contador > 3){
-			  contador = 0;
-		  }
+			if(contador > 3){
+				 contador = 0;
+			  }
 
+			   switch(contador){
 
+			   case 0:
 
-		   switch(contador){
+				   LEDs_OFF();
 
-		   case 0:
+				   HAL_GPIO_WritePin(LD4_GPIO_Port,LD4_Pin,GPIO_PIN_SET);
+				   HAL_UART_Transmit(&huart2,(uint8_t *)"LED VERDE\r\n",strlen("LED VERDE\r\n"),100) ;
+				   break;
 
-			   LEDs_OFF();
+			   case 1:
 
-			   HAL_GPIO_WritePin(LD4_GPIO_Port,LD4_Pin,GPIO_PIN_SET);
-			   HAL_UART_Transmit(&huart2,(uint8_t *)"LED VERDE\r\n",strlen("LED VERDE\r\n"),100) ;
-			   break;
+				   LEDs_OFF();
 
-		   case 1:
+				   HAL_GPIO_WritePin(LD3_GPIO_Port,LD3_Pin,GPIO_PIN_SET);
+				   HAL_UART_Transmit(&huart2,(uint8_t *)"LED NARANJA\r\n",strlen("LED NARANJA\r\n"),100) ;
 
-			   LEDs_OFF();
+				   break;
 
-			   HAL_GPIO_WritePin(LD3_GPIO_Port,LD3_Pin,GPIO_PIN_SET);
-			   HAL_UART_Transmit(&huart2,(uint8_t *)"LED NARANJA\r\n",strlen("LED NARANJA\r\n"),100) ;
+			   case 2:
 
-			   break;
+				   LEDs_OFF();
 
-		   case 2:
+				   HAL_GPIO_WritePin(LD5_GPIO_Port,LD5_Pin,GPIO_PIN_SET);
+				   HAL_UART_Transmit(&huart2,(uint8_t *)"LED ROJO\r\n",strlen("LED ROJO\r\n"),100) ;
 
-			   LEDs_OFF();
+				   break;
 
-			   HAL_GPIO_WritePin(LD5_GPIO_Port,LD5_Pin,GPIO_PIN_SET);
-			   HAL_UART_Transmit(&huart2,(uint8_t *)"LED ROJO\r\n",strlen("LED ROJO\r\n"),100) ;
+			   case 3:
 
-			   break;
+				   LEDs_OFF();
 
-		   case 3:
-
-			   LEDs_OFF();
-
-			   HAL_GPIO_WritePin(LD6_GPIO_Port,LD6_Pin,GPIO_PIN_SET);
-			   HAL_UART_Transmit(&huart2,(uint8_t *)"LED AZUL\r\n",strlen("LED AZUL\r\n"),100) ;
+				   HAL_GPIO_WritePin(LD6_GPIO_Port,LD6_Pin,GPIO_PIN_SET);
+				   HAL_UART_Transmit(&huart2,(uint8_t *)"LED AZUL\r\n",strlen("LED AZUL\r\n"),100) ;
 
 
-			   break;
-			 }
-	  }
-	  a = boton;
+				   break;
+			   }
 
 
-  }
+		 	}
+
+
+     }
+
   /* USER CODE END 3 */
 }
 
@@ -425,7 +422,7 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pin : B1_Pin */
   GPIO_InitStruct.Pin = B1_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_EVT_RISING;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(B1_GPIO_Port, &GPIO_InitStruct);
 
@@ -464,13 +461,30 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(MEMS_INT2_GPIO_Port, &GPIO_InitStruct);
 
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(B1_EXTI_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(B1_EXTI_IRQn);
+
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
   /* USER CODE END MX_GPIO_Init_2 */
 }
 
 /* USER CODE BEGIN 4 */
+void LEDs_OFF(void){
+	  HAL_GPIO_WritePin(LD3_GPIO_Port,LD3_Pin,GPIO_PIN_RESET);
+	  HAL_GPIO_WritePin(LD4_GPIO_Port,LD4_Pin,GPIO_PIN_RESET);
+	  HAL_GPIO_WritePin(LD5_GPIO_Port,LD5_Pin,GPIO_PIN_RESET);
+	  HAL_GPIO_WritePin(LD6_GPIO_Port,LD6_Pin,GPIO_PIN_RESET);
+}
 
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin){
+
+     if(GPIO_Pin == B1_Pin){
+    	   FLAG = 1;
+	 }
+
+}
 /* USER CODE END 4 */
 
 /**
