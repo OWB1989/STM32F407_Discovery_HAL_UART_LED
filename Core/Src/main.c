@@ -45,11 +45,16 @@ I2S_HandleTypeDef hi2s3;
 
 SPI_HandleTypeDef hspi1;
 
+TIM_HandleTypeDef htim3;
 TIM_HandleTypeDef htim4;
 
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
+volatile uint8_t Status_PWM = 1;
+volatile uint16_t i = 0;
+const uint16_t max = 999;
+const uint16_t min = 0;
 
 /* USER CODE END PV */
 
@@ -60,6 +65,7 @@ static void MX_I2S3_Init(void);
 static void MX_SPI1_Init(void);
 static void MX_USART2_UART_Init(void);
 static void MX_TIM4_Init(void);
+static void MX_TIM3_Init(void);
 void MX_USB_HOST_Process(void);
 
 /* USER CODE BEGIN PFP */
@@ -105,12 +111,13 @@ int main(void)
   MX_USART2_UART_Init();
   MX_USB_HOST_Init();
   MX_TIM4_Init();
-
+  MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
   HAL_TIM_PWM_Start(&htim4,TIM_CHANNEL_1);
-  uint16_t i = 0;
-  uint16_t max = 999;
-  uint16_t min = 0;
+  HAL_TIM_Base_Start_IT(&htim3);
+
+
+
 
   /* USER CODE END 2 */
 
@@ -122,26 +129,10 @@ int main(void)
     MX_USB_HOST_Process();
 
     /* USER CODE BEGIN 3 */
-    for (i = 0; i <= max; i++){
-
-    	__HAL_TIM_SET_COMPARE(&htim4,TIM_CHANNEL_1,i);
-    	HAL_Delay(1);
-    }
 
 
-
-    for (i = max; i > min; i--){
-
-    	__HAL_TIM_SET_COMPARE(&htim4,TIM_CHANNEL_1,i);
-    	HAL_Delay(1);
-
-       }
-
-
-
-
+    /* USER CODE END 3 */
   }
-  /* USER CODE END 3 */
 }
 
 /**
@@ -258,6 +249,51 @@ static void MX_SPI1_Init(void)
   /* USER CODE BEGIN SPI1_Init 2 */
 
   /* USER CODE END SPI1_Init 2 */
+
+}
+
+/**
+  * @brief TIM3 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_TIM3_Init(void)
+{
+
+  /* USER CODE BEGIN TIM3_Init 0 */
+
+  /* USER CODE END TIM3_Init 0 */
+
+  TIM_ClockConfigTypeDef sClockSourceConfig = {0};
+  TIM_MasterConfigTypeDef sMasterConfig = {0};
+
+  /* USER CODE BEGIN TIM3_Init 1 */
+
+  /* USER CODE END TIM3_Init 1 */
+  htim3.Instance = TIM3;
+  htim3.Init.Prescaler = 83;
+  htim3.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim3.Init.Period = 999;
+  htim3.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  if (HAL_TIM_Base_Init(&htim3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sClockSourceConfig.ClockSource = TIM_CLOCKSOURCE_INTERNAL;
+  if (HAL_TIM_ConfigClockSource(&htim3, &sClockSourceConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim3, &sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN TIM3_Init 2 */
+
+  /* USER CODE END TIM3_Init 2 */
 
 }
 
@@ -451,6 +487,41 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
+
+		if (htim == &htim3){
+
+			if((Status_PWM == 1 && i <= max))	{
+
+				i = i+1;
+
+			__HAL_TIM_SET_COMPARE(&htim4,TIM_CHANNEL_1,i);
+
+				if((i == max)){
+					Status_PWM = 0;
+				}
+
+			}else{
+
+				 i = i-1;
+
+				__HAL_TIM_SET_COMPARE(&htim4,TIM_CHANNEL_1,i);
+
+				if((i == min)){
+					Status_PWM = 1;
+				}
+			}
+
+
+		}
+
+
+
+
+
+}
+
+
 
 /* USER CODE END 4 */
 
