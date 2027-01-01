@@ -19,6 +19,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "usb_host.h"
+#include <string.h>
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -53,8 +54,13 @@ UART_HandleTypeDef huart2;
 /* USER CODE BEGIN PV */
 volatile uint8_t Status_PWM = 1;
 volatile uint16_t i = 0;
+uint8_t Data;
+
+
 const uint16_t max = 999;
 const uint16_t min = 0;
+
+
 
 /* USER CODE END PV */
 
@@ -69,7 +75,7 @@ static void MX_TIM3_Init(void);
 void MX_USB_HOST_Process(void);
 
 /* USER CODE BEGIN PFP */
-
+static void LEDs_OFF(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -113,12 +119,9 @@ int main(void)
   MX_TIM4_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-  HAL_TIM_PWM_Start(&htim4,TIM_CHANNEL_1);
+  HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1);
   HAL_TIM_Base_Start_IT(&htim3);
-
-
-
-
+  HAL_UART_Receive_IT(&huart2, &Data, 1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -129,10 +132,8 @@ int main(void)
     MX_USB_HOST_Process();
 
     /* USER CODE BEGIN 3 */
-
-
-    /* USER CODE END 3 */
   }
+  /* USER CODE END 3 */
 }
 
 /**
@@ -518,6 +519,39 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
 
 
 
+
+}
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart){
+
+
+
+		if(huart == &huart2){
+
+			switch (Data){
+
+				case 'r':
+					  LEDs_OFF();
+					  HAL_GPIO_WritePin(LD5_GPIO_Port,LD5_Pin,GPIO_PIN_SET);
+
+
+				break;
+
+				case 'b':
+						LEDs_OFF();
+						HAL_GPIO_WritePin(LD6_GPIO_Port,LD6_Pin,GPIO_PIN_SET);
+
+
+				break;
+					}
+
+			HAL_UART_Receive_IT(&huart2, &Data, 1);
+		}
+
+}
+void LEDs_OFF(void){
+
+	  HAL_GPIO_WritePin(LD5_GPIO_Port,LD5_Pin,GPIO_PIN_RESET);
+	  HAL_GPIO_WritePin(LD6_GPIO_Port,LD6_Pin,GPIO_PIN_RESET);
 
 }
 
